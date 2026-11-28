@@ -1,6 +1,2 @@
+-r requirements-api.txt
 streamlit>=1.50
-fastapi>=0.115
-uvicorn>=0.30
-python-multipart>=0.0.9
-sqlalchemy>=2.0
-psycopg[binary]>=3.2

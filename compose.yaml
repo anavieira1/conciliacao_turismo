@@ -1,0 +1,35 @@
+# API + PostgreSQL com um comando:   docker compose up --build
+# Documentação da API:                http://localhost:8000/docs
+#
+# A senha abaixo é só para rodar no próprio computador. Em produção, ela
+# viria de um segredo do servidor, nunca de um arquivo no GitHub.
+
+services:
+  banco:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: conciliacao
+      POSTGRES_PASSWORD: conciliacao
+      POSTGRES_DB: conciliacao
+    volumes:
+      # Os dados ficam num volume: sobrevivem a "docker compose down".
+      - dados_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conciliacao -d conciliacao"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      # "banco" é o nome do serviço acima: dentro do compose, vira o endereço dele.
+      DATABASE_URL: postgresql+psycopg://conciliacao:conciliacao@banco:5432/conciliacao
+    ports:
+      - "8000:8000"
+    depends_on:
+      banco:
+        condition: service_healthy  # só liga a API quando o banco aceita conexões
+
+volumes:
+  dados_postgres:
