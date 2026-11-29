@@ -105,7 +105,8 @@ centavos intactos na ida e volta do banco).
 
 Cada teste começa com um banco vazio. No computador é um SQLite em memória; no
 GitHub Actions, a cada pull request, os mesmos testes rodam contra um
-**PostgreSQL 17 de verdade**.
+**PostgreSQL 17 de verdade**. Um segundo job sobe o `docker compose` completo
+e chama a API de fora, conferindo que a conciliação foi salva no banco.
 
 ```bash
 pip install -r requirements-dev.txt
@@ -122,6 +123,23 @@ Escrever os testes revelou dois bugs, corrigidos com teste de regressão:
   não herda de `ValueError` e escapava do tratamento de erro.
 
 ## Rodar no computador
+
+### Com Docker (API + PostgreSQL)
+
+```bash
+docker compose up --build
+```
+
+A API fica em http://localhost:8000/docs, já ligada a um PostgreSQL. O
+histórico fica num volume do Docker e continua lá depois de
+`docker compose down`. Para apagar tudo, inclusive o histórico, use
+`docker compose down -v`.
+
+A imagem leva só o código da API (sem Streamlit, testes ou dados), roda com
+um usuário sem privilégios e tem um *healthcheck* em `/saude`. A API só liga
+depois que o banco aceita conexões.
+
+### Sem Docker
 
 ```bash
 pip install -r requirements.txt
@@ -208,13 +226,16 @@ api/
 app.py           interface web (Streamlit)
 main.py          versão de terminal
 tests/           testes com pytest
+Dockerfile       imagem da API
+compose.yaml     API + PostgreSQL
 ```
 
 ## Próximos passos
 
 - [x] API REST com FastAPI usando o mesmo motor
 - [x] Histórico de conciliações em PostgreSQL
-- [ ] Docker e deploy da API
+- [x] Docker: API + PostgreSQL com `docker compose up`
+- [ ] Deploy da API com link público
 - [ ] Migrações do banco com Alembic
 - [ ] Importar extrato em OFX, o formato padrão dos bancos
 

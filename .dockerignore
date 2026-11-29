@@ -1,0 +1,13 @@
+# Só o código da API vai para a imagem. Nunca copiar segredos nem resultados.
+.git
+.github
+.venv
+.pytest_cache
+__pycache__
+**/__pycache__
+*.pyc
+.streamlit
+saida
+dados
+docs
+tests

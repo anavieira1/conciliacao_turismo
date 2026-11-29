@@ -42,3 +42,27 @@ jobs:
 
       - name: Rodar testes
         run: python -m pytest -v
+
+  # Sobe API + PostgreSQL exatamente como no computador e chama a API de fora.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Subir com docker compose
+        run: docker compose up --build --detach --wait --wait-timeout 120
+
+      - name: Chamar a API
+        run: |
+          curl -fsS http://localhost:8000/saude
+          curl -fsS -X POST http://localhost:8000/conciliacoes \
+            -F "sistema=@dados/lancamentos_sistema.csv" \
+            -F "extrato=@dados/extrato_bancario.csv" \
+            -F saldo_inicial=15000 -F saldo_final_extrato=32047.75 \
+            | grep -q '"nivel":"ok"'
+          curl -fsS http://localhost:8000/conciliacoes | grep -q '"id":1'
+          echo "API respondeu e salvou no PostgreSQL"
+
+      - name: Logs (se algo falhar)
+        if: failure()
+        run: docker compose logs
