@@ -24,7 +24,11 @@ USER app
 
 EXPOSE 8000
 
+# Serviços de hospedagem (como o Render) escolhem a porta pela variável PORT;
+# no computador ela não existe e fica 8000.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/saude')"
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:${PORT:-8000}/saude')"
 
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# --proxy-headers: atrás do proxy HTTPS da hospedagem, a API sabe que o
+# endereço público é https (e o Swagger monta os links certos).
+CMD ["sh", "-c", "exec uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

@@ -98,10 +98,10 @@ extrato exportado incompleto.
 
 ## Testes
 
-52 testes com pytest cobrem as regras de casamento, a leitura dos arquivos, a
+58 testes com pytest cobrem as regras de casamento, a leitura dos arquivos, a
 prova da conciliação, os endpoints da API (sucesso, CSV inválido, arquivo
 faltando e arquivo grande demais) e o histórico (salvar, buscar, paginar, 404,
-centavos intactos na ida e volta do banco).
+centavos intactos na ida e volta do banco, limite do histórico).
 
 Cada teste começa com um banco vazio. No computador é um SQLite em memória; no
 GitHub Actions, a cada pull request, os mesmos testes rodam contra um
@@ -249,6 +249,23 @@ compose.yaml     API + PostgreSQL
    ```
 4. Clique em **Deploy**. Cada `git push` na `main` atualiza o app.
 
+## Publicar a API (Render + Neon)
+
+A API roda no plano gratuito do [Render](https://render.com) a partir do
+`Dockerfile`, e o histórico fica num PostgreSQL gratuito da
+[Neon](https://neon.com). Nenhum dos dois pede cartão.
+
+1. Na Neon, crie um projeto (região **US East / N. Virginia**, perto do Render)
+   e copie a *connection string* (`postgresql://...`).
+2. No Render, clique em **New → Blueprint** e escolha este repositório. Ele lê
+   o [`render.yaml`](render.yaml) e pede o valor de `DATABASE_URL`: cole a
+   *connection string* da Neon.
+3. Cada `git push` na `main` publica a versão nova.
+
+No plano gratuito, a API "dorme" depois de 15 minutos sem uso, e a primeira
+chamada leva cerca de um minuto para acordar. Como é uma demonstração pública,
+`LIMITE_HISTORICO=200` guarda só as 200 conciliações mais recentes.
+
 ## Segurança
 
 - Com `SENHA_APP` configurada, o app pede senha antes de mostrar qualquer dado
@@ -256,3 +273,6 @@ compose.yaml     API + PostgreSQL
 - **Nunca** coloque extratos reais em `dados/` nem no GitHub: envie-os só pela
   tela do app. Eles ficam na memória durante o uso e não são gravados.
 - `secrets.toml` e `saida/` estão no `.gitignore`.
+- A API pública é uma demonstração: o histórico é visível para qualquer pessoa,
+  então ela avisa no `/docs` para usar só dados fictícios. O endereço do banco
+  fica nas variáveis do Render, nunca no repositório.

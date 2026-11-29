@@ -19,8 +19,18 @@ from sqlalchemy.orm import Session, sessionmaker
 ARQUIVO_SQLITE = Path(__file__).parent.parent / "saida" / "historico.db"
 
 
+def normalizar_url(url: str) -> str:
+    """Provedores (Neon, Render, Heroku) entregam 'postgres://...' ou
+    'postgresql://...'; o SQLAlchemy precisa saber que o driver é o psycopg 3."""
+    for prefixo in ("postgres://", "postgresql://"):
+        if url.startswith(prefixo):
+            return "postgresql+psycopg://" + url.removeprefix(prefixo)
+    return url
+
+
 def criar_engine(url: str | None = None) -> Engine:
-    url = url or os.environ.get("DATABASE_URL") or f"sqlite:///{ARQUIVO_SQLITE.as_posix()}"
+    url = normalizar_url(
+        url or os.environ.get("DATABASE_URL") or f"sqlite:///{ARQUIVO_SQLITE.as_posix()}")
     if url.startswith("sqlite:///"):
         Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
     # pool_pre_ping: testa a conexão antes de usar (o PostgreSQL pode ter reiniciado).
