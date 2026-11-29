@@ -1,0 +1,14 @@
+# Configuração do deploy no Render (Blueprint). O Render lê este arquivo,
+# monta a imagem pelo Dockerfile e publica a API a cada push na main.
+services:
+  - type: web
+    name: conciliacao-api
+    runtime: docker
+    plan: free
+    region: virginia          # mais perto do Brasil entre as opções do Render
+    healthCheckPath: /saude
+    envVars:
+      - key: DATABASE_URL     # endereço do PostgreSQL da Neon
+        sync: false           # o Render pede o valor na tela; nunca fica no GitHub
+      - key: LIMITE_HISTORICO
+        value: "200"          # demo pública: guarda só as 200 mais recentes

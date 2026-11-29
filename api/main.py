@@ -5,6 +5,7 @@ Documentação:       http://localhost:8000/docs
 """
 from __future__ import annotations
 
+import os
 from collections import Counter
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -13,7 +14,8 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Response, UploadFile, status
-from sqlalchemy import select
+from fastapi.responses import RedirectResponse
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from conciliacao.leitura import ErroDeArquivo, ler_extrato, ler_sistema
@@ -29,6 +31,9 @@ from .tabelas import Base, ConciliacaoSalva
 
 LIMITE_BYTES = 10 * 1024 * 1024  # 10 MB por arquivo, igual ao app web
 PARA_TRATAR = (Status.DIVERGENTE, Status.SO_NO_SISTEMA, Status.SO_NO_BANCO)
+# Na demonstração pública, guarda só as N conciliações mais recentes para o
+# banco gratuito não encher. Sem a variável (0), guarda tudo.
+LIMITE_HISTORICO = int(os.environ.get("LIMITE_HISTORICO", "0"))
 
 Sessao = Annotated[Session, Depends(banco.obter_sessao)]
 
@@ -44,12 +49,21 @@ async def ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     lifespan=ciclo_de_vida,
     title="API de Conciliação Bancária",
-    version="1.0.0",
+    version="1.1.0",
     description=(
         "Recebe os lançamentos do sistema financeiro e o extrato bancário em CSV "
-        "(separados por `;`), casa cada item e explica cada diferença."
+        "(separados por `;`), casa cada item e explica cada diferença.\n\n"
+        "**Demonstração pública: envie apenas dados fictícios.** O histórico fica "
+        "visível para qualquer pessoa. Os CSVs de exemplo estão em "
+        "[`dados/`](https://github.com/anavieira1/conciliacao_turismo/tree/main/dados)."
     ),
 )
+
+
+@app.get("/", include_in_schema=False)
+def inicio() -> RedirectResponse:
+    """Quem abre o link da API cai direto na documentação interativa."""
+    return RedirectResponse("/docs")
 
 
 async def _ler_upload(arquivo: UploadFile, nome: str) -> bytes:
@@ -128,6 +142,14 @@ async def criar_conciliacao(
         resultado=resultado.model_dump(mode="json"),
     )
     sessao.add(salva)
+    sessao.flush()  # gera o id da nova conciliação
+    if LIMITE_HISTORICO:
+        mais_antiga_a_manter = sessao.scalar(
+            select(ConciliacaoSalva.id).order_by(ConciliacaoSalva.id.desc())
+            .offset(LIMITE_HISTORICO - 1).limit(1))
+        if mais_antiga_a_manter is not None:
+            sessao.execute(delete(ConciliacaoSalva)
+                           .where(ConciliacaoSalva.id < mais_antiga_a_manter))
     sessao.commit()
 
     resposta.headers["Location"] = f"/conciliacoes/{salva.id}"

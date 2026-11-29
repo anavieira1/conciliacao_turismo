@@ -85,3 +85,20 @@ def test_centavos_sobrevivem_a_ida_e_volta_do_banco(cliente):
     assert buscada["prova"]["saldo_final_informado"] == "32047.75"
     taxa = next(i for i in buscada["itens"] if i["status"] == "conciliado_taxa")
     assert taxa["diferenca"] == "-186.00"
+
+
+def test_com_limite_guarda_so_as_mais_recentes(cliente, monkeypatch):
+    from api import main
+    monkeypatch.setattr(main, "LIMITE_HISTORICO", 2)
+    ids = [conciliar(cliente).json()["id"] for _ in range(4)]
+
+    lista = cliente.get("/conciliacoes").json()
+
+    assert [c["id"] for c in lista] == [ids[3], ids[2]]
+    assert cliente.get(f"/conciliacoes/{ids[0]}").status_code == 404
+
+
+def test_raiz_leva_para_a_documentacao(cliente):
+    resposta = cliente.get("/", follow_redirects=False)
+    assert resposta.status_code == 307
+    assert resposta.headers["location"] == "/docs"
