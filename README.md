@@ -3,6 +3,10 @@
 [![testes](https://github.com/anavieira1/conciliacao_turismo/actions/workflows/testes.yml/badge.svg)](https://github.com/anavieira1/conciliacao_turismo/actions/workflows/testes.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 
+**API no ar:** https://conciliacao-api-gkp3.onrender.com (documentação interativa;
+envie os CSVs de [`dados/`](dados) e veja o resultado). No plano gratuito, a
+primeira chamada depois de um tempo parado leva cerca de 1 minuto.
+
 Ferramenta em Python que compara os lançamentos do sistema financeiro de uma
 agência de turismo com o extrato do banco, casa cada item e **explica cada
 diferença**: taxa da maquininha de cartão, pagamento ainda não compensado,
@@ -235,7 +239,7 @@ compose.yaml     API + PostgreSQL
 - [x] API REST com FastAPI usando o mesmo motor
 - [x] Histórico de conciliações em PostgreSQL
 - [x] Docker: API + PostgreSQL com `docker compose up`
-- [ ] Deploy da API com link público
+- [x] Deploy da API com link público (Render + Neon)
 - [ ] Migrações do banco com Alembic
 - [ ] Importar extrato em OFX, o formato padrão dos bancos
 
